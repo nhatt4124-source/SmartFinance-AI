@@ -50,7 +50,7 @@
 
 ### Thành viên 3 — Lê Huy Bảo (`2380600139`)
 **Nhánh Git:** `feat/budget-savings`
-
+**Trạng thái:** Đang thực hiện
 **Công việc đã hoàn thành:**
 - [x] Xây dựng Model, Repository và Provider cho Ngân sách (`lib/models/budget_model.dart`, `lib/repositories/budget_repository.dart`, `lib/providers/budget_provider.dart`), tự động tính số tiền đã sử dụng thực tế từ bảng `transactions`.
 - [x] Xây dựng màn hình Quản lý ngân sách theo tháng (`lib/screens/budget/budget_screen.dart`, `lib/screens/budget/add_edit_budget_dialog.dart`): chuyển đổi tháng/năm, thiết lập/sửa/xóa hạn mức từng danh mục, hiển thị % đã dùng, số tiền còn lại và cảnh báo màu vàng ($\ge 80\%$) / đỏ ($\ge 100\%$).
