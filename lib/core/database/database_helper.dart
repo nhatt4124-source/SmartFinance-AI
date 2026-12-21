@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 import '../constants/default_categories.dart';
+import 'database_factory_init.dart';
 
 class DatabaseHelper {
   static const String _dbName = 'smartfinance_ai.db';
@@ -18,8 +20,8 @@ class DatabaseHelper {
   }
 
   Future<Database> _initDatabase() async {
-    final dbPath = await getDatabasesPath();
-    final path = join(dbPath, _dbName);
+    initDatabaseFactory();
+    final path = kIsWeb ? _dbName : join(await getDatabasesPath(), _dbName);
 
     return await openDatabase(
       path,

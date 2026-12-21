@@ -1,0 +1,6 @@
+import 'database_factory_init_stub.dart'
+    if (dart.library.io) 'database_factory_init_io.dart'
+    if (dart.library.js_interop) 'database_factory_init_web.dart';
+
+/// Khởi tạo `databaseFactory` phù hợp với từng nền tảng (Android/iOS, Desktop, Web).
+void initDatabaseFactory() => initPlatformDatabaseFactory();
