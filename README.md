@@ -20,9 +20,9 @@ Xem chi tiết từng file và checklist công việc tại [PHAN_CONG_CONG_VIEC
 | Thành viên | Nhánh Git | Hạng mục đã hoàn thành | Trạng thái |
 | :--- | :--- | :--- | :-: |
 | **1. Nguyễn Nhật Tân** (`2380602005` — Nhóm trưởng) | `feat/core-auth-db` | Kiến trúc dự án, Material 3 (Light/Dark), SQLite 6 bảng quan hệ, Bảo mật SHA-256 + Salt, Splash/Đăng nhập/Đăng ký, Navigation 5 tab, Widgets dùng chung, Unit & Widget Test | ✅ 100% |
-| **2. *(Điền tên Thành viên 2)*** | `feat/transactions-dashboard` | Tiện ích tiền tệ VNĐ & ngày tháng, Dashboard tổng quan, CRUD Giao dịch (thêm/sửa/xóa/tìm kiếm/lọc/sắp xếp), Quản lý danh mục thu/chi, Unit Test định dạng | ✅ 100% |
-| **3. *(Điền tên Thành viên 3)*** | `feat/budget-savings` | Quản lý Ngân sách theo tháng/danh mục, Cảnh báo ngưỡng 80% & vượt 100%, Mục tiêu tiết kiệm, SQLite Transaction góp tiền & Lịch sử đóng góp, Unit Test nghiệp vụ | ✅ 100% |
-| **4. *(Điền tên Thành viên 4)*** | `feat/statistics-ai-profile` | Biểu đồ `fl_chart` (Tròn/Cột/Đường), SmartFinance AI Engine (dự báo cuối tháng, phát hiện bất thường, điểm sức khỏe tài chính, quy tắc 50/30/20), Cá nhân, Sao lưu JSON & Dữ liệu mẫu, Unit Test AI | ✅ 100% |
+| **2. Lê Văn Huy** (`2380600380`) | `feat/transactions-dashboard` | Tiện ích tiền tệ VNĐ & ngày tháng, Dashboard tổng quan, CRUD Giao dịch (thêm/sửa/xóa/tìm kiếm/lọc/sắp xếp), Quản lý danh mục thu/chi, Unit Test định dạng | ✅ 100% |
+| **3. Lê Huy Bảo** (`2380600139`) | `feat/budget-savings` | Quản lý Ngân sách theo tháng/danh mục, Cảnh báo ngưỡng 80% & vượt 100%, Mục tiêu tiết kiệm, SQLite Transaction góp tiền & Lịch sử đóng góp, Unit Test nghiệp vụ | ✅ 100% |
+| **4. Nguyễn Xuân Phát** (`2380601641`) | `feat/statistics-ai-profile` | Biểu đồ `fl_chart` (Tròn/Cột/Đường), SmartFinance AI Engine (dự báo cuối tháng, phát hiện bất thường, điểm sức khỏe tài chính, quy tắc 50/30/20), Cá nhân, Sao lưu JSON & Dữ liệu mẫu, Unit Test AI | ✅ 100% |
 
 ## 4. Hướng dẫn cài đặt và chạy dự án
 

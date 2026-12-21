@@ -11,9 +11,9 @@
 | STT | Thành viên | MSSV | Vai trò | Nhánh Git | Phần việc chính | Tiến độ |
 | :-: | :--- | :--- | :--- | :--- | :--- | :-: |
 | 1 | **Nguyễn Nhật Tân** | `2380602005` | Nhóm trưởng | `feat/core-auth-db` | Kiến trúc dự án, SQLite 6 bảng, Bảo mật & Đăng nhập/Đăng ký | 100% ✅ |
-| 2 | *(Điền tên Thành viên 2)* | *(Điền MSSV)* | Thành viên | `feat/transactions-dashboard` | Trang chủ (Dashboard), Quản lý Giao dịch Thu/Chi & Danh mục | 100% ✅ |
-| 3 | *(Điền tên Thành viên 3)* | *(Điền MSSV)* | Thành viên | `feat/budget-savings` | Quản lý Ngân sách tháng, Cảnh báo ngưỡng & Mục tiêu tiết kiệm | 100% ✅ |
-| 4 | *(Điền tên Thành viên 4)* | *(Điền MSSV)* | Thành viên | `feat/statistics-ai-profile` | Biểu đồ thống kê (`fl_chart`), SmartFinance AI Engine, Cá nhân & Sao lưu | 100% ✅ |
+| 2 | **Lê Văn Huy** | `2380600380` | Thành viên | `feat/transactions-dashboard` | Trang chủ (Dashboard), Quản lý Giao dịch Thu/Chi & Danh mục | 100% ✅ |
+| 3 | **Lê Huy Bảo** | `2380600139` | Thành viên | `feat/budget-savings` | Quản lý Ngân sách tháng, Cảnh báo ngưỡng & Mục tiêu tiết kiệm | 100% ✅ |
+| 4 | **Nguyễn Xuân Phát** | `2380601641` | Thành viên | `feat/statistics-ai-profile` | Biểu đồ thống kê (`fl_chart`), SmartFinance AI Engine, Cá nhân & Sao lưu | 100% ✅ |
 
 ---
 
@@ -34,7 +34,7 @@
 
 ---
 
-### Thành viên 2 — *(Điền họ tên & MSSV)*
+### Thành viên 2 — Lê Văn Huy (`2380600380`)
 **Nhánh Git:** `feat/transactions-dashboard`
 
 **Công việc đã hoàn thành:**
@@ -48,7 +48,7 @@
 
 ---
 
-### Thành viên 3 — *(Điền họ tên & MSSV)*
+### Thành viên 3 — Lê Huy Bảo (`2380600139`)
 **Nhánh Git:** `feat/budget-savings`
 
 **Công việc đã hoàn thành:**
@@ -60,7 +60,7 @@
 
 ---
 
-### Thành viên 4 — *(Điền họ tên & MSSV)*
+### Thành viên 4 — Nguyễn Xuân Phát (`2380601641`)
 **Nhánh Git:** `feat/statistics-ai-profile`
 
 **Công việc đã hoàn thành:**
