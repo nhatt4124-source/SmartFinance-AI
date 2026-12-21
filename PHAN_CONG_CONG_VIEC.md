@@ -11,7 +11,7 @@
 | STT | Thành viên | MSSV | Vai trò | Nhánh Git | Phần việc chính | Tiến độ |
 | :-: | :--- | :--- | :--- | :--- | :--- | :-: |
 | 1 | **Nguyễn Nhật Tân** | `2380602005` | Nhóm trưởng | `feat/core-auth-db` | Kiến trúc dự án, SQLite 6 bảng, Bảo mật & Đăng nhập/Đăng ký | 100% ✅ |
-| 2 | **Lê Văn Huy** | `2380600380` | Thành viên | `feat/transactions-dashboard` | Trang chủ (Dashboard), Quản lý Giao dịch Thu/Chi & Danh mục | 100% ✅ |
+| 2 | **Lê Văn Huy** | `2380600830` | Thành viên | `feat/transactions-dashboard` | Trang chủ (Dashboard), Quản lý Giao dịch Thu/Chi & Danh mục | 100% ✅ |
 | 3 | **Lê Huy Bảo** | `2380600139` | Thành viên | `feat/budget-savings` | Quản lý Ngân sách tháng, Cảnh báo ngưỡng & Mục tiêu tiết kiệm | 100% ✅ |
 | 4 | **Nguyễn Xuân Phát** | `2380601641` | Thành viên | `feat/statistics-ai-profile` | Biểu đồ thống kê (`fl_chart`), SmartFinance AI Engine, Cá nhân & Sao lưu | 100% ✅ |
 
@@ -34,8 +34,10 @@
 
 ---
 
-### Thành viên 2 — Lê Văn Huy (`2380600380`)
-**Nhánh Git:** `feat/transactions-dashboard`
+### Thành viên 2 — Lê Văn Huy (`2380600830`)
+**Nhánh Git:** `feat/transactions-dashboard`  
+**GitHub cá nhân:** https://github.com/huy262005h-byte  
+**Xác nhận hoàn thành:** Đã hoàn thành module Trang chủ (Dashboard), Quản lý Giao dịch Thu/Chi & Danh mục; xác nhận tiến độ lúc 08:28 ngày 21/12/2026 (`flutter analyze`: 0 lỗi, `flutter test`: 17/17 passed).
 
 **Công việc đã hoàn thành:**
 - [x] Xây dựng tiện ích định dạng tiền tệ VNĐ (đầy đủ, rút gọn K/Tr/Tỷ, parse chuỗi số) và định dạng ngày tháng tiếng Việt thân thiện (`lib/core/utils/currency_format.dart`, `lib/core/utils/date_formatters.dart`).
