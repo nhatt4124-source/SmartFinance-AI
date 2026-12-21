@@ -13,7 +13,18 @@
 - **Định dạng & Lưu cấu hình:** `intl`, `shared_preferences`
 - **Bảo mật:** Salted SHA-256 Password Hashing (`crypto`)
 
-## 3. Hướng dẫn cài đặt và chạy dự án (Cho thành viên nhóm)
+## 3. Phân công công việc & Các hạng mục đã hoàn thành (4 thành viên)
+
+Xem chi tiết từng file và checklist công việc tại [PHAN_CONG_CONG_VIEC.md](PHAN_CONG_CONG_VIEC.md).
+
+| Thành viên | Nhánh Git | Hạng mục đã hoàn thành | Trạng thái |
+| :--- | :--- | :--- | :-: |
+| **1. Nguyễn Nhật Tân** (`2380602005` — Nhóm trưởng) | `feat/core-auth-db` | Kiến trúc dự án, Material 3 (Light/Dark), SQLite 6 bảng quan hệ, Bảo mật SHA-256 + Salt, Splash/Đăng nhập/Đăng ký, Navigation 5 tab, Widgets dùng chung, Unit & Widget Test | ✅ 100% |
+| **2. *(Điền tên Thành viên 2)*** | `feat/transactions-dashboard` | Tiện ích tiền tệ VNĐ & ngày tháng, Dashboard tổng quan, CRUD Giao dịch (thêm/sửa/xóa/tìm kiếm/lọc/sắp xếp), Quản lý danh mục thu/chi, Unit Test định dạng | ✅ 100% |
+| **3. *(Điền tên Thành viên 3)*** | `feat/budget-savings` | Quản lý Ngân sách theo tháng/danh mục, Cảnh báo ngưỡng 80% & vượt 100%, Mục tiêu tiết kiệm, SQLite Transaction góp tiền & Lịch sử đóng góp, Unit Test nghiệp vụ | ✅ 100% |
+| **4. *(Điền tên Thành viên 4)*** | `feat/statistics-ai-profile` | Biểu đồ `fl_chart` (Tròn/Cột/Đường), SmartFinance AI Engine (dự báo cuối tháng, phát hiện bất thường, điểm sức khỏe tài chính, quy tắc 50/30/20), Cá nhân, Sao lưu JSON & Dữ liệu mẫu, Unit Test AI | ✅ 100% |
+
+## 4. Hướng dẫn cài đặt và chạy dự án
 
 ```bash
 # 1. Clone dự án về máy
@@ -23,7 +34,7 @@ cd SmartFinance-AI
 # 2. Tải thư viện
 flutter pub get
 
-# 3. Kiểm tra phân tích mã nguồn & chạy unit test
+# 3. Kiểm tra phân tích mã nguồn & chạy 17/17 unit/widget tests
 flutter analyze
 flutter test
 
@@ -33,29 +44,20 @@ flutter run
 
 > **Mẹo demo nhanh:** Tại màn hình Đăng nhập, chọn **"Trải nghiệm nhanh (Tài khoản mẫu)"**, sau đó vào tab **Cá nhân** → **"Nạp dữ liệu mẫu thử nghiệm"** để tạo sẵn giao dịch, ngân sách và mục tiêu tiết kiệm.
 
-## 4. Phân chia công việc & Quy ước làm việc nhóm (4 thành viên)
-
-| Thành viên | Nhánh Git (`branch`) | Phạm vi phụ trách gợi ý |
-| :--- | :--- | :--- |
-| **Thành viên 1 (Nhóm trưởng)** | `main` / `feat/core-auth-db` | Kiến trúc dự án, SQLite (`database_helper.dart`), Đăng nhập/Đăng ký, Merge PR |
-| **Thành viên 2** | `feat/transactions-dashboard` | Màn hình Trang chủ (Dashboard), CRUD Giao dịch, Tìm kiếm & Lọc |
-| **Thành viên 3** | `feat/budget-savings` | Quản lý Ngân sách tháng, Cảnh báo ngưỡng 80%/100%, Mục tiêu tiết kiệm |
-| **Thành viên 4** | `feat/statistics-ai-profile` | Biểu đồ thống kê (`fl_chart`), Module SmartFinance AI, Cá nhân & Sao lưu |
-
-### Quy trình làm việc với Git (tránh xung đột code):
-1. Luôn kéo code mới nhất từ `main` trước khi làm:
+## 5. Quy trình làm việc với Git cho nhóm
+1. Kéo code mới nhất từ `main`:
    ```bash
    git checkout main
    git pull origin main
    ```
-2. Tạo nhánh riêng cho tính năng của mình (không push trực tiếp lên `main`):
+2. Chuyển sang nhánh công việc được phân công:
    ```bash
-   git checkout -b feat/ten-tinh-nang
+   git checkout feat/<ten-nhanh-cua-ban>
    ```
 3. Commit và đẩy nhánh lên GitHub:
    ```bash
    git add .
    git commit -m "feat: mo ta ngan gon thay doi"
-   git push -u origin feat/ten-tinh-nang
+   git push origin feat/<ten-nhanh-cua-ban>
    ```
-4. Lên GitHub tạo **Pull Request (PR)** vào nhánh `main` để nhóm trưởng review và merge.
+4. Tạo **Pull Request (PR)** vào nhánh `main` trên GitHub để Nhóm trưởng review và merge.
