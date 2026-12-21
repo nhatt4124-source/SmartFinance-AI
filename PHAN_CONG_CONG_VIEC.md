@@ -50,6 +50,7 @@
 
 ### Thành viên 3 — Lê Huy Bảo (`2380600139`)
 **Nhánh Git:** `feat/budget-savings`
+**Link git** 
 
 **Công việc đã hoàn thành:**
 - [x] Xây dựng Model, Repository và Provider cho Ngân sách (`lib/models/budget_model.dart`, `lib/repositories/budget_repository.dart`, `lib/providers/budget_provider.dart`), tự động tính số tiền đã sử dụng thực tế từ bảng `transactions`.
