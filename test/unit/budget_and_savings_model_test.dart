@@ -7,7 +7,7 @@ void main() {
   group('Models Business Logic Tests', () {
     test('BudgetModel calculations', () {
       final budget = BudgetModel(
-        userId: 1,
+        userId: 'user-uuid-1',
         categoryId: 1,
         amount: 5000000,
         spentAmount: 4200000, // 84%
@@ -24,7 +24,7 @@ void main() {
 
     test('SavingsGoalModel progress and completion logic', () {
       final goal = SavingsGoalModel(
-        userId: 1,
+        userId: 'user-uuid-1',
         name: 'Mua xe máy',
         targetAmount: 30000000,
         savedAmount: 18000000, // 60%
@@ -44,7 +44,7 @@ void main() {
 
     test('TransactionModel type checks', () {
       final incomeTx = TransactionModel(
-        userId: 1,
+        userId: 'user-uuid-1',
         categoryId: 1,
         type: 'income',
         amount: 15000000,

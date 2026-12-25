@@ -1,47 +1,48 @@
-import '../core/constants/app_constants.dart';
-import '../core/database/database_helper.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/savings_contribution_model.dart';
 import '../models/savings_goal_model.dart';
 
 class SavingsRepository {
-  final DatabaseHelper _dbHelper;
-
-  SavingsRepository({DatabaseHelper? dbHelper})
-      : _dbHelper = dbHelper ?? DatabaseHelper.instance;
+  SupabaseClient get _client => Supabase.instance.client;
 
   /// Lấy danh sách mục tiêu tiết kiệm
-  Future<List<SavingsGoalModel>> getGoals(int userId, {String? status}) async {
-    final db = await _dbHelper.database;
-    String whereClause = 'user_id = ?';
-    List<dynamic> whereArgs = [userId];
+  Future<List<SavingsGoalModel>> getGoals(String userId, {String? status}) async {
+    var query = _client
+        .from('savings_goals')
+        .select()
+        .eq('user_id', userId);
 
     if (status != null) {
-      whereClause += ' AND status = ?';
-      whereArgs.add(status);
+      query = query.eq('status', status);
     }
 
-    final results = await db.query(
-      'savings_goals',
-      where: whereClause,
-      whereArgs: whereArgs,
-      orderBy: 'status ASC, deadline ASC',
-    );
+    final List<dynamic> rows = await query.order('deadline', ascending: true);
+    final goals = rows
+        .map((m) => SavingsGoalModel.fromMap(Map<String, dynamic>.from(m)))
+        .toList();
 
-    return results.map((m) => SavingsGoalModel.fromMap(m)).toList();
+    // Đưa mục tiêu đang thực hiện lên trước mục tiêu đã hoàn thành
+    goals.sort((a, b) {
+      if (a.isCompleted != b.isCompleted) {
+        return a.isCompleted ? 1 : -1;
+      }
+      return a.deadline.compareTo(b.deadline);
+    });
+
+    return goals;
   }
 
   /// Lấy chi tiết một mục tiêu
-  Future<SavingsGoalModel?> getGoalById(int goalId, int userId) async {
-    final db = await _dbHelper.database;
-    final results = await db.query(
-      'savings_goals',
-      where: 'id = ? AND user_id = ?',
-      whereArgs: [goalId, userId],
-      limit: 1,
-    );
+  Future<SavingsGoalModel?> getGoalById(int goalId, String userId) async {
+    final data = await _client
+        .from('savings_goals')
+        .select()
+        .eq('id', goalId)
+        .eq('user_id', userId)
+        .maybeSingle();
 
-    if (results.isEmpty) return null;
-    return SavingsGoalModel.fromMap(results.first);
+    if (data == null) return null;
+    return SavingsGoalModel.fromMap(data);
   }
 
   /// Tạo mục tiêu tiết kiệm mới
@@ -53,9 +54,21 @@ class SavingsRepository {
       throw Exception('Tên mục tiêu không được để trống.');
     }
 
-    final db = await _dbHelper.database;
-    final id = await db.insert('savings_goals', goal.toMap());
-    return goal.copyWith(id: id);
+    final inserted = await _client
+        .from('savings_goals')
+        .insert({
+          'user_id': goal.userId,
+          'name': goal.name.trim(),
+          'target_amount': goal.targetAmount,
+          'saved_amount': goal.savedAmount,
+          'start_date': goal.startDate,
+          'deadline': goal.deadline,
+          'status': goal.status,
+        })
+        .select()
+        .single();
+
+    return SavingsGoalModel.fromMap(inserted);
   }
 
   /// Cập nhật thông tin mục tiêu
@@ -67,35 +80,31 @@ class SavingsRepository {
       throw Exception('Số tiền mục tiêu phải lớn hơn 0.');
     }
 
-    final db = await _dbHelper.database;
-    await db.update(
-      'savings_goals',
-      goal.toMap(),
-      where: 'id = ? AND user_id = ?',
-      whereArgs: [goal.id, goal.userId],
-    );
+    await _client
+        .from('savings_goals')
+        .update({
+          'name': goal.name.trim(),
+          'target_amount': goal.targetAmount,
+          'deadline': goal.deadline,
+        })
+        .eq('id', goal.id!)
+        .eq('user_id', goal.userId);
   }
 
-  /// Xóa mục tiêu tiết kiệm (cascade xóa contributions theo FK)
-  Future<void> deleteGoal(int goalId, int userId) async {
-    final db = await _dbHelper.database;
-    await db.transaction((txn) async {
-      await txn.delete('savings_contributions', where: 'goal_id = ?', whereArgs: [goalId]);
-      final rows = await txn.delete(
-        'savings_goals',
-        where: 'id = ? AND user_id = ?',
-        whereArgs: [goalId, userId],
-      );
-      if (rows == 0) {
-        throw Exception('Mục tiêu không tồn tại hoặc bạn không có quyền xóa.');
-      }
-    });
+  /// Xóa mục tiêu tiết kiệm (cascade xóa contributions theo FK trên PostgreSQL)
+  Future<void> deleteGoal(int goalId, String userId) async {
+    await _client
+        .from('savings_goals')
+        .delete()
+        .eq('id', goalId)
+        .eq('user_id', userId);
   }
 
-  /// Thêm khoản tiền đóng góp vào mục tiêu (Transaction SQLite an toàn)
+  /// Thêm khoản tiền đóng góp vào mục tiêu
+  /// Trigger PostgreSQL tự động tính lại saved_amount và cập nhật status!
   Future<void> addContribution({
     required int goalId,
-    required int userId,
+    required String userId,
     required int amount,
     required String date,
     String? note,
@@ -104,107 +113,38 @@ class SavingsRepository {
       throw Exception('Số tiền đóng góp phải lớn hơn 0.');
     }
 
-    final db = await _dbHelper.database;
-
-    await db.transaction((txn) async {
-      // 1. Kiểm tra quyền sở hữu goal
-      final goalRes = await txn.query(
-        'savings_goals',
-        where: 'id = ? AND user_id = ?',
-        whereArgs: [goalId, userId],
-        limit: 1,
-      );
-
-      if (goalRes.isEmpty) {
-        throw Exception('Mục tiêu tiết kiệm không tồn tại.');
-      }
-
-      final goal = SavingsGoalModel.fromMap(goalRes.first);
-
-      // 2. Insert contribution
-      final contribution = SavingsContributionModel(
-        goalId: goalId,
-        amount: amount,
-        contributionDate: date,
-        note: note,
-      );
-      await txn.insert('savings_contributions', contribution.toMap());
-
-      // 3. Tính lại tổng đã tiết kiệm
-      final sumRes = await txn.rawQuery(
-        'SELECT COALESCE(SUM(amount), 0) as total FROM savings_contributions WHERE goal_id = ?',
-        [goalId],
-      );
-      final newSavedAmount = sumRes.first['total'] as int? ?? 0;
-
-      // 4. Cập nhật saved_amount và tự động hoàn thành nếu đã đạt mục tiêu
-      final newStatus = newSavedAmount >= goal.targetAmount
-          ? AppConstants.goalCompleted
-          : AppConstants.goalInProgress;
-
-      await txn.update(
-        'savings_goals',
-        {
-          'saved_amount': newSavedAmount,
-          'status': newStatus,
-        },
-        where: 'id = ?',
-        whereArgs: [goalId],
-      );
+    await _client.from('savings_contributions').insert({
+      'goal_id': goalId,
+      'user_id': userId,
+      'amount': amount,
+      'contribution_date': date,
+      'note': note,
     });
   }
 
   /// Lấy lịch sử các khoản đóng góp của 1 mục tiêu
   Future<List<SavingsContributionModel>> getContributions(int goalId) async {
-    final db = await _dbHelper.database;
-    final results = await db.query(
-      'savings_contributions',
-      where: 'goal_id = ?',
-      whereArgs: [goalId],
-      orderBy: 'contribution_date DESC, id DESC',
-    );
+    final List<dynamic> rows = await _client
+        .from('savings_contributions')
+        .select()
+        .eq('goal_id', goalId)
+        .order('contribution_date', ascending: false);
 
-    return results.map((m) => SavingsContributionModel.fromMap(m)).toList();
+    return rows
+        .map((m) => SavingsContributionModel.fromMap(Map<String, dynamic>.from(m)))
+        .toList();
   }
 
-  /// Xóa một khoản đóng góp và cập nhật lại tổng saved_amount
-  Future<void> deleteContribution(int contributionId, int goalId, int userId) async {
-    final db = await _dbHelper.database;
-    await db.transaction((txn) async {
-      // Xác minh goal thuộc về user
-      final goalRes = await txn.query(
-        'savings_goals',
-        where: 'id = ? AND user_id = ?',
-        whereArgs: [goalId, userId],
-        limit: 1,
-      );
-      if (goalRes.isEmpty) {
-        throw Exception('Mục tiêu không tồn tại.');
-      }
-      final goal = SavingsGoalModel.fromMap(goalRes.first);
-
-      // Xóa contribution
-      await txn.delete('savings_contributions', where: 'id = ?', whereArgs: [contributionId]);
-
-      // Tính lại tổng
-      final sumRes = await txn.rawQuery(
-        'SELECT COALESCE(SUM(amount), 0) as total FROM savings_contributions WHERE goal_id = ?',
-        [goalId],
-      );
-      final newSavedAmount = sumRes.first['total'] as int? ?? 0;
-      final newStatus = newSavedAmount >= goal.targetAmount
-          ? AppConstants.goalCompleted
-          : AppConstants.goalInProgress;
-
-      await txn.update(
-        'savings_goals',
-        {
-          'saved_amount': newSavedAmount,
-          'status': newStatus,
-        },
-        where: 'id = ?',
-        whereArgs: [goalId],
-      );
-    });
+  /// Xóa một khoản đóng góp (Trigger PostgreSQL tự cập nhật lại saved_amount)
+  Future<void> deleteContribution(
+    int contributionId,
+    int goalId,
+    String userId,
+  ) async {
+    await _client
+        .from('savings_contributions')
+        .delete()
+        .eq('id', contributionId)
+        .eq('user_id', userId);
   }
 }

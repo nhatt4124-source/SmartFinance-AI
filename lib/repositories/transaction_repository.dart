@@ -1,16 +1,13 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/constants/app_constants.dart';
-import '../core/database/database_helper.dart';
 import '../models/transaction_model.dart';
 
 class TransactionRepository {
-  final DatabaseHelper _dbHelper;
-
-  TransactionRepository({DatabaseHelper? dbHelper})
-      : _dbHelper = dbHelper ?? DatabaseHelper.instance;
+  SupabaseClient get _client => Supabase.instance.client;
 
   /// Lấy danh sách giao dịch có join thông tin danh mục, hỗ trợ đầy đủ bộ lọc
   Future<List<TransactionModel>> getTransactions(
-    int userId, {
+    String userId, {
     String? type,
     int? categoryId,
     DateTime? startDate,
@@ -18,95 +15,83 @@ class TransactionRepository {
     String? searchQuery,
     String orderBy = 'transaction_date DESC, id DESC',
   }) async {
-    final db = await _dbHelper.database;
-
-    String query = '''
-      SELECT 
-        t.id, t.user_id, t.category_id, t.type, t.amount, t.note, 
-        t.transaction_date, t.created_at,
-        c.name AS category_name,
-        c.icon AS category_icon,
-        c.color AS category_color
-      FROM transactions t
-      LEFT JOIN categories c ON t.category_id = c.id
-      WHERE t.user_id = ?
-    ''';
-
-    List<dynamic> args = [userId];
+    var query = _client
+        .from('transactions')
+        .select('*, categories(name, icon, color)')
+        .eq('user_id', userId);
 
     if (type != null && type.isNotEmpty && type != 'all') {
-      query += ' AND t.type = ?';
-      args.add(type);
+      query = query.eq('type', type);
     }
 
     if (categoryId != null) {
-      query += ' AND t.category_id = ?';
-      args.add(categoryId);
+      query = query.eq('category_id', categoryId);
     }
 
     if (startDate != null) {
-      query += ' AND DATE(t.transaction_date) >= DATE(?)';
-      args.add(startDate.toIso8601String().substring(0, 10));
+      final start = DateTime(startDate.year, startDate.month, startDate.day);
+      query = query.gte('transaction_date', start.toIso8601String());
     }
 
     if (endDate != null) {
-      query += ' AND DATE(t.transaction_date) <= DATE(?)';
-      args.add(endDate.toIso8601String().substring(0, 10));
+      final end = DateTime(endDate.year, endDate.month, endDate.day, 23, 59, 59);
+      query = query.lte('transaction_date', end.toIso8601String());
     }
 
+    final List<dynamic> rows;
+    if (orderBy == 'amount DESC') {
+      rows = await query.order('amount', ascending: false);
+    } else if (orderBy.contains('ASC')) {
+      rows = await query.order('transaction_date', ascending: true);
+    } else {
+      rows = await query.order('transaction_date', ascending: false);
+    }
+
+    var list = rows
+        .map((m) => TransactionModel.fromMap(Map<String, dynamic>.from(m)))
+        .toList();
+
+    // Lọc tìm kiếm theo ghi chú hoặc tên danh mục (không phân biệt hoa thường)
     if (searchQuery != null && searchQuery.trim().isNotEmpty) {
-      query += ' AND (t.note LIKE ? OR c.name LIKE ?)';
-      final pattern = '%${searchQuery.trim()}%';
-      args.add(pattern);
-      args.add(pattern);
+      final q = searchQuery.trim().toLowerCase();
+      list = list.where((tx) {
+        final noteMatch = (tx.note ?? '').toLowerCase().contains(q);
+        final catMatch = (tx.categoryName ?? '').toLowerCase().contains(q);
+        return noteMatch || catMatch;
+      }).toList();
     }
 
-    query += ' ORDER BY t.$orderBy';
-
-    final results = await db.rawQuery(query, args);
-    return results.map((m) => TransactionModel.fromMap(m)).toList();
+    return list;
   }
 
   /// Lấy n giao dịch gần nhất cho Dashboard
-  Future<List<TransactionModel>> getRecentTransactions(int userId, {int limit = 5}) async {
-    final db = await _dbHelper.database;
-    final query = '''
-      SELECT 
-        t.id, t.user_id, t.category_id, t.type, t.amount, t.note, 
-        t.transaction_date, t.created_at,
-        c.name AS category_name,
-        c.icon AS category_icon,
-        c.color AS category_color
-      FROM transactions t
-      LEFT JOIN categories c ON t.category_id = c.id
-      WHERE t.user_id = ?
-      ORDER BY t.transaction_date DESC, t.id DESC
-      LIMIT ?
-    ''';
+  Future<List<TransactionModel>> getRecentTransactions(
+    String userId, {
+    int limit = 5,
+  }) async {
+    final List<dynamic> rows = await _client
+        .from('transactions')
+        .select('*, categories(name, icon, color)')
+        .eq('user_id', userId)
+        .order('transaction_date', ascending: false)
+        .limit(limit);
 
-    final results = await db.rawQuery(query, [userId, limit]);
-    return results.map((m) => TransactionModel.fromMap(m)).toList();
+    return rows
+        .map((m) => TransactionModel.fromMap(Map<String, dynamic>.from(m)))
+        .toList();
   }
 
   /// Lấy chi tiết 1 giao dịch
-  Future<TransactionModel?> getTransactionById(int id, int userId) async {
-    final db = await _dbHelper.database;
-    final query = '''
-      SELECT 
-        t.id, t.user_id, t.category_id, t.type, t.amount, t.note, 
-        t.transaction_date, t.created_at,
-        c.name AS category_name,
-        c.icon AS category_icon,
-        c.color AS category_color
-      FROM transactions t
-      LEFT JOIN categories c ON t.category_id = c.id
-      WHERE t.id = ? AND t.user_id = ?
-      LIMIT 1
-    ''';
+  Future<TransactionModel?> getTransactionById(int id, String userId) async {
+    final data = await _client
+        .from('transactions')
+        .select('*, categories(name, icon, color)')
+        .eq('id', id)
+        .eq('user_id', userId)
+        .maybeSingle();
 
-    final results = await db.rawQuery(query, [id, userId]);
-    if (results.isEmpty) return null;
-    return TransactionModel.fromMap(results.first);
+    if (data == null) return null;
+    return TransactionModel.fromMap(data);
   }
 
   /// Thêm giao dịch mới
@@ -115,9 +100,20 @@ class TransactionRepository {
       throw Exception('Số tiền giao dịch phải lớn hơn 0.');
     }
 
-    final db = await _dbHelper.database;
-    final id = await db.insert('transactions', tx.toMap());
-    return tx.copyWith(id: id);
+    final inserted = await _client
+        .from('transactions')
+        .insert({
+          'user_id': tx.userId,
+          'category_id': tx.categoryId,
+          'type': tx.type,
+          'amount': tx.amount,
+          'note': tx.note,
+          'transaction_date': tx.transactionDate,
+        })
+        .select('*, categories(name, icon, color)')
+        .single();
+
+    return TransactionModel.fromMap(inserted);
   }
 
   /// Cập nhật giao dịch
@@ -129,67 +125,74 @@ class TransactionRepository {
       throw Exception('Số tiền giao dịch phải lớn hơn 0.');
     }
 
-    final db = await _dbHelper.database;
-    final rows = await db.update(
-      'transactions',
-      tx.toMap(),
-      where: 'id = ? AND user_id = ?',
-      whereArgs: [tx.id, tx.userId],
-    );
-
-    if (rows == 0) {
-      throw Exception('Giao dịch không tồn tại hoặc bạn không có quyền sửa.');
-    }
+    await _client
+        .from('transactions')
+        .update({
+          'category_id': tx.categoryId,
+          'type': tx.type,
+          'amount': tx.amount,
+          'note': tx.note,
+          'transaction_date': tx.transactionDate,
+        })
+        .eq('id', tx.id!)
+        .eq('user_id', tx.userId);
   }
 
   /// Xóa giao dịch
-  Future<void> deleteTransaction(int id, int userId) async {
-    final db = await _dbHelper.database;
-    final rows = await db.delete(
-      'transactions',
-      where: 'id = ? AND user_id = ?',
-      whereArgs: [id, userId],
-    );
-
-    if (rows == 0) {
-      throw Exception('Giao dịch không tồn tại hoặc bạn không có quyền xóa.');
-    }
+  Future<void> deleteTransaction(int id, String userId) async {
+    await _client
+        .from('transactions')
+        .delete()
+        .eq('id', id)
+        .eq('user_id', userId);
   }
 
   /// Tính tổng số dư hiện tại (Tổng thu - Tổng chi tích lũy từ trước tới nay)
-  Future<int> getTotalBalance(int userId) async {
-    final db = await _dbHelper.database;
-    final incomeResult = await db.rawQuery(
-      'SELECT COALESCE(SUM(amount), 0) as total FROM transactions WHERE user_id = ? AND type = ?',
-      [userId, AppConstants.typeIncome],
-    );
-    final expenseResult = await db.rawQuery(
-      'SELECT COALESCE(SUM(amount), 0) as total FROM transactions WHERE user_id = ? AND type = ?',
-      [userId, AppConstants.typeExpense],
-    );
+  Future<int> getTotalBalance(String userId) async {
+    final List<dynamic> rows = await _client
+        .from('transactions')
+        .select('type, amount')
+        .eq('user_id', userId);
 
-    final income = incomeResult.first['total'] as int? ?? 0;
-    final expense = expenseResult.first['total'] as int? ?? 0;
+    int income = 0;
+    int expense = 0;
+    for (final row in rows) {
+      final amt = (row['amount'] as num?)?.toInt() ?? 0;
+      if (row['type'] == AppConstants.typeIncome) {
+        income += amt;
+      } else {
+        expense += amt;
+      }
+    }
     return income - expense;
   }
 
   /// Thống kê tổng quan tháng (Thu nhập, Chi tiêu, Còn lại)
-  Future<Map<String, int>> getMonthlySummary(int userId, int month, int year) async {
-    final db = await _dbHelper.database;
-    final monthStr = month.toString().padLeft(2, '0');
-    final pattern = '$year-$monthStr%';
+  Future<Map<String, int>> getMonthlySummary(
+    String userId,
+    int month,
+    int year,
+  ) async {
+    final start = DateTime(year, month, 1);
+    final end = DateTime(year, month + 1, 0, 23, 59, 59);
 
-    final incomeResult = await db.rawQuery(
-      'SELECT COALESCE(SUM(amount), 0) as total FROM transactions WHERE user_id = ? AND type = ? AND transaction_date LIKE ?',
-      [userId, AppConstants.typeIncome, pattern],
-    );
-    final expenseResult = await db.rawQuery(
-      'SELECT COALESCE(SUM(amount), 0) as total FROM transactions WHERE user_id = ? AND type = ? AND transaction_date LIKE ?',
-      [userId, AppConstants.typeExpense, pattern],
-    );
+    final List<dynamic> rows = await _client
+        .from('transactions')
+        .select('type, amount')
+        .eq('user_id', userId)
+        .gte('transaction_date', start.toIso8601String())
+        .lte('transaction_date', end.toIso8601String());
 
-    final income = incomeResult.first['total'] as int? ?? 0;
-    final expense = expenseResult.first['total'] as int? ?? 0;
+    int income = 0;
+    int expense = 0;
+    for (final row in rows) {
+      final amt = (row['amount'] as num?)?.toInt() ?? 0;
+      if (row['type'] == AppConstants.typeIncome) {
+        income += amt;
+      } else {
+        expense += amt;
+      }
+    }
 
     return {
       'income': income,
@@ -198,85 +201,106 @@ class TransactionRepository {
     };
   }
 
-  /// Lấy tổng chi tiêu phân nhóm theo danh mục trong một khoảng thời gian (dùng cho PieChart)
+  /// Lấy tổng chi tiêu phân nhóm theo danh mục trong khoảng thời gian (PieChart)
   Future<List<Map<String, dynamic>>> getCategorySpendingSummary(
-    int userId, {
+    String userId, {
     required DateTime startDate,
     required DateTime endDate,
   }) async {
-    final db = await _dbHelper.database;
-    final startStr = startDate.toIso8601String().substring(0, 10);
-    final endStr = endDate.toIso8601String().substring(0, 10);
+    final start = DateTime(startDate.year, startDate.month, startDate.day);
+    final end = DateTime(endDate.year, endDate.month, endDate.day, 23, 59, 59);
 
-    final query = '''
-      SELECT 
-        c.id as category_id,
-        c.name as category_name,
-        c.icon as category_icon,
-        c.color as category_color,
-        COALESCE(SUM(t.amount), 0) as total_amount
-      FROM transactions t
-      JOIN categories c ON t.category_id = c.id
-      WHERE t.user_id = ? 
-        AND t.type = ?
-        AND DATE(t.transaction_date) >= DATE(?)
-        AND DATE(t.transaction_date) <= DATE(?)
-      GROUP BY c.id
-      ORDER BY total_amount DESC
-    ''';
+    final List<dynamic> rows = await _client
+        .from('transactions')
+        .select('category_id, amount, categories(name, icon, color)')
+        .eq('user_id', userId)
+        .eq('type', AppConstants.typeExpense)
+        .gte('transaction_date', start.toIso8601String())
+        .lte('transaction_date', end.toIso8601String());
 
-    return await db.rawQuery(query, [userId, AppConstants.typeExpense, startStr, endStr]);
+    final Map<int, Map<String, dynamic>> grouped = {};
+    for (final row in rows) {
+      final catId = (row['category_id'] as num?)?.toInt() ?? 0;
+      final amt = (row['amount'] as num?)?.toInt() ?? 0;
+      final cat = row['categories'] as Map<String, dynamic>?;
+
+      if (!grouped.containsKey(catId)) {
+        grouped[catId] = {
+          'category_id': catId,
+          'category_name': cat?['name'] as String? ?? 'Khác',
+          'category_icon': cat?['icon'] as String? ?? 'category',
+          'category_color': cat?['color'] as String? ?? '#6C5CE7',
+          'total_amount': 0,
+        };
+      }
+      grouped[catId]!['total_amount'] =
+          (grouped[catId]!['total_amount'] as int) + amt;
+    }
+
+    final result = grouped.values.toList();
+    result.sort(
+      (a, b) => (b['total_amount'] as int).compareTo(a['total_amount'] as int),
+    );
+    return result;
   }
 
-  /// Lấy chi tiêu theo từng ngày trong tháng (dùng cho LineChart / BarChart biến động)
-  Future<Map<int, int>> getDailySpendingInMonth(int userId, int month, int year) async {
-    final db = await _dbHelper.database;
-    final monthStr = month.toString().padLeft(2, '0');
-    final pattern = '$year-$monthStr%';
+  /// Lấy chi tiêu theo từng ngày trong tháng (LineChart biến động)
+  Future<Map<int, int>> getDailySpendingInMonth(
+    String userId,
+    int month,
+    int year,
+  ) async {
+    final start = DateTime(year, month, 1);
+    final end = DateTime(year, month + 1, 0, 23, 59, 59);
 
-    final query = '''
-      SELECT 
-        CAST(SUBSTR(transaction_date, 9, 2) AS INTEGER) as day,
-        SUM(amount) as daily_total
-      FROM transactions
-      WHERE user_id = ? AND type = ? AND transaction_date LIKE ?
-      GROUP BY day
-      ORDER BY day ASC
-    ''';
+    final List<dynamic> rows = await _client
+        .from('transactions')
+        .select('amount, transaction_date')
+        .eq('user_id', userId)
+        .eq('type', AppConstants.typeExpense)
+        .gte('transaction_date', start.toIso8601String())
+        .lte('transaction_date', end.toIso8601String());
 
-    final results = await db.rawQuery(query, [userId, AppConstants.typeExpense, pattern]);
     final map = <int, int>{};
-    for (final row in results) {
-      final day = row['day'] as int;
-      final total = row['daily_total'] as int;
-      map[day] = total;
+    for (final row in rows) {
+      final dt = DateTime.tryParse(row['transaction_date']?.toString() ?? '')?.toLocal();
+      if (dt == null) continue;
+      final amt = (row['amount'] as num?)?.toInt() ?? 0;
+      map[dt.day] = (map[dt.day] ?? 0) + amt;
     }
     return map;
   }
 
-  /// Lấy lịch sử thu và chi theo 12 tháng của năm (dùng cho BarChart so sánh thu chi)
-  Future<List<Map<String, dynamic>>> getMonthlyHistoryInYear(int userId, int year) async {
-    final db = await _dbHelper.database;
-    final List<Map<String, dynamic>> monthlyData = [];
+  /// Lấy lịch sử thu và chi theo 12 tháng của năm (BarChart so sánh thu chi)
+  Future<List<Map<String, dynamic>>> getMonthlyHistoryInYear(
+    String userId,
+    int year,
+  ) async {
+    final start = DateTime(year, 1, 1);
+    final end = DateTime(year, 12, 31, 23, 59, 59);
 
-    for (int m = 1; m <= 12; m++) {
-      final monthStr = m.toString().padLeft(2, '0');
-      final pattern = '$year-$monthStr%';
+    final List<dynamic> rows = await _client
+        .from('transactions')
+        .select('type, amount, transaction_date')
+        .eq('user_id', userId)
+        .gte('transaction_date', start.toIso8601String())
+        .lte('transaction_date', end.toIso8601String());
 
-      final incRes = await db.rawQuery(
-        'SELECT COALESCE(SUM(amount), 0) as total FROM transactions WHERE user_id = ? AND type = ? AND transaction_date LIKE ?',
-        [userId, AppConstants.typeIncome, pattern],
-      );
-      final expRes = await db.rawQuery(
-        'SELECT COALESCE(SUM(amount), 0) as total FROM transactions WHERE user_id = ? AND type = ? AND transaction_date LIKE ?',
-        [userId, AppConstants.typeExpense, pattern],
-      );
+    final List<Map<String, dynamic>> monthlyData = List.generate(
+      12,
+      (i) => {'month': i + 1, 'income': 0, 'expense': 0},
+    );
 
-      monthlyData.add({
-        'month': m,
-        'income': incRes.first['total'] as int? ?? 0,
-        'expense': expRes.first['total'] as int? ?? 0,
-      });
+    for (final row in rows) {
+      final dt = DateTime.tryParse(row['transaction_date']?.toString() ?? '')?.toLocal();
+      if (dt == null || dt.year != year) continue;
+      final mIndex = dt.month - 1;
+      final amt = (row['amount'] as num?)?.toInt() ?? 0;
+      if (row['type'] == AppConstants.typeIncome) {
+        monthlyData[mIndex]['income'] = (monthlyData[mIndex]['income'] as int) + amt;
+      } else {
+        monthlyData[mIndex]['expense'] = (monthlyData[mIndex]['expense'] as int) + amt;
+      }
     }
 
     return monthlyData;

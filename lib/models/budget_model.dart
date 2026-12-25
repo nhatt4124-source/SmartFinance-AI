@@ -3,13 +3,13 @@ import '../core/constants/default_categories.dart';
 
 class BudgetModel {
   final int? id;
-  final int userId;
+  final String userId;
   final int categoryId;
-  final int amount; // Hạn mức ngân sách (INTEGER VNĐ)
+  final int amount; // Hạn mức ngân sách (VNĐ)
   final int month;
   final int year;
 
-  // Thuộc tính join & tính toán thực tế từ SQLite
+  // Thuộc tính join & tính toán thực tế từ Supabase
   final int spentAmount;
   final String? categoryName;
   final String? categoryIcon;
@@ -53,23 +53,27 @@ class BudgetModel {
   }
 
   factory BudgetModel.fromMap(Map<String, dynamic> map) {
+    final catMap = map['categories'] is Map<String, dynamic>
+        ? map['categories'] as Map<String, dynamic>
+        : null;
+
     return BudgetModel(
-      id: map['id'] as int?,
-      userId: map['user_id'] as int,
-      categoryId: map['category_id'] as int,
-      amount: map['amount'] as int? ?? 0,
-      month: map['month'] as int? ?? DateTime.now().month,
-      year: map['year'] as int? ?? DateTime.now().year,
-      spentAmount: map['spent_amount'] as int? ?? 0,
-      categoryName: map['category_name'] as String?,
-      categoryIcon: map['category_icon'] as String?,
-      categoryColor: map['category_color'] as String?,
+      id: (map['id'] as num?)?.toInt(),
+      userId: map['user_id']?.toString() ?? '',
+      categoryId: (map['category_id'] as num?)?.toInt() ?? 0,
+      amount: (map['amount'] as num?)?.toInt() ?? 0,
+      month: (map['month'] as num?)?.toInt() ?? DateTime.now().month,
+      year: (map['year'] as num?)?.toInt() ?? DateTime.now().year,
+      spentAmount: (map['spent_amount'] as num?)?.toInt() ?? 0,
+      categoryName: (map['category_name'] as String?) ?? (catMap?['name'] as String?),
+      categoryIcon: (map['category_icon'] as String?) ?? (catMap?['icon'] as String?),
+      categoryColor: (map['category_color'] as String?) ?? (catMap?['color'] as String?),
     );
   }
 
   BudgetModel copyWith({
     int? id,
-    int? userId,
+    String? userId,
     int? categoryId,
     int? amount,
     int? month,
@@ -93,4 +97,3 @@ class BudgetModel {
     );
   }
 }
-

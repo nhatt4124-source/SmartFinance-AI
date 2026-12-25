@@ -4,12 +4,12 @@ import '../core/constants/default_categories.dart';
 
 class TransactionModel {
   final int? id;
-  final int userId;
+  final String userId;
   final int categoryId;
   final String type; // 'income' | 'expense'
-  final int amount; // Lưu số tiền VNĐ kiểu INTEGER tránh sai số
+  final int amount; // Lưu số tiền VNĐ kiểu INTEGER/BIGINT tránh sai số
   final String? note;
-  final String transactionDate; // ISO 8601: 'yyyy-MM-dd HH:mm:ss'
+  final String transactionDate; // ISO 8601
   final String createdAt;
 
   // Thuộc tính join thêm từ Category để hiển thị tiện lợi
@@ -39,7 +39,7 @@ class TransactionModel {
 
   DateTime get dateTime {
     try {
-      return DateTime.parse(transactionDate);
+      return DateTime.parse(transactionDate).toLocal();
     } catch (_) {
       return DateTime.now();
     }
@@ -62,24 +62,28 @@ class TransactionModel {
   }
 
   factory TransactionModel.fromMap(Map<String, dynamic> map) {
+    final catMap = map['categories'] is Map<String, dynamic>
+        ? map['categories'] as Map<String, dynamic>
+        : null;
+
     return TransactionModel(
-      id: map['id'] as int?,
-      userId: map['user_id'] as int,
-      categoryId: map['category_id'] as int,
+      id: (map['id'] as num?)?.toInt(),
+      userId: map['user_id']?.toString() ?? '',
+      categoryId: (map['category_id'] as num?)?.toInt() ?? 0,
       type: map['type'] as String? ?? AppConstants.typeExpense,
-      amount: map['amount'] as int? ?? 0,
+      amount: (map['amount'] as num?)?.toInt() ?? 0,
       note: map['note'] as String?,
-      transactionDate: map['transaction_date'] as String? ?? '',
-      createdAt: map['created_at'] as String? ?? '',
-      categoryName: map['category_name'] as String?,
-      categoryIcon: map['category_icon'] as String?,
-      categoryColor: map['category_color'] as String?,
+      transactionDate: map['transaction_date']?.toString() ?? '',
+      createdAt: map['created_at']?.toString() ?? '',
+      categoryName: (map['category_name'] as String?) ?? (catMap?['name'] as String?),
+      categoryIcon: (map['category_icon'] as String?) ?? (catMap?['icon'] as String?),
+      categoryColor: (map['category_color'] as String?) ?? (catMap?['color'] as String?),
     );
   }
 
   TransactionModel copyWith({
     int? id,
-    int? userId,
+    String? userId,
     int? categoryId,
     String? type,
     int? amount,
@@ -105,4 +109,3 @@ class TransactionModel {
     );
   }
 }
-

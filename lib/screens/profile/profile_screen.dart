@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
-import '../../core/database/database_helper.dart';
 import '../../core/utils/date_formatters.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/budget_provider.dart';
@@ -162,7 +161,7 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  void _handleBackupData(BuildContext context, int userId) async {
+  void _handleBackupData(BuildContext context, String userId) async {
     try {
       final json = await BackupService().exportUserDataToJson(userId);
       await Clipboard.setData(ClipboardData(text: json));
@@ -201,7 +200,7 @@ class ProfileScreen extends StatelessWidget {
     }
   }
 
-  void _handleRestoreData(BuildContext context, int userId) {
+  void _handleRestoreData(BuildContext context, String userId) {
     final textController = TextEditingController();
 
     showDialog(
@@ -261,7 +260,7 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  void _handleSeedDemoData(BuildContext context, int userId) async {
+  void _handleSeedDemoData(BuildContext context, String userId) async {
     final confirmed = await ConfirmDialog.show(
       context,
       title: 'Nạp dữ liệu mẫu thử nghiệm',
@@ -292,7 +291,7 @@ class ProfileScreen extends StatelessWidget {
     }
   }
 
-  void _handleClearData(BuildContext context, int userId) async {
+  void _handleClearData(BuildContext context, String userId) async {
     final confirmed = await ConfirmDialog.show(
       context,
       title: 'Xóa toàn bộ dữ liệu tài chính',
@@ -304,7 +303,7 @@ class ProfileScreen extends StatelessWidget {
     if (!confirmed || !context.mounted) return;
 
     try {
-      await DatabaseHelper.instance.clearUserData(userId);
+      await BackupService().clearUserData(userId);
       if (context.mounted) {
         Provider.of<TransactionProvider>(context, listen: false).loadDashboardData(userId);
         Provider.of<BudgetProvider>(context, listen: false).loadBudgets(userId);

@@ -28,7 +28,7 @@ class SavingsProvider extends ChangeNotifier {
     return _contributionsMap[goalId] ?? [];
   }
 
-  Future<void> loadGoals(int userId) async {
+  Future<void> loadGoals(String userId) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -84,7 +84,7 @@ class SavingsProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> deleteGoal(int goalId, int userId) async {
+  Future<bool> deleteGoal(int goalId, String userId) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -106,7 +106,7 @@ class SavingsProvider extends ChangeNotifier {
 
   Future<bool> addContribution({
     required int goalId,
-    required int userId,
+    required String userId,
     required int amount,
     required String date,
     String? note,
@@ -123,7 +123,6 @@ class SavingsProvider extends ChangeNotifier {
         date: date,
         note: note,
       );
-      // Tải lại goals và contributions
       await loadGoals(userId);
       await loadContributions(goalId);
       return true;
@@ -143,4 +142,3 @@ class SavingsProvider extends ChangeNotifier {
     } catch (_) {}
   }
 }
-

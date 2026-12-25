@@ -323,7 +323,7 @@ class _TransactionListScreenState extends State<TransactionListScreen> {
     String label,
     String type,
     TransactionProvider txProvider,
-    int? userId,
+    String? userId,
   ) {
     final isSelected = txProvider.filterType == type;
     return ChoiceChip(

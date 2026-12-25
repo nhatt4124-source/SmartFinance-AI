@@ -48,7 +48,7 @@ void main() {
       final budgets = [
         BudgetModel(
           id: 1,
-          userId: 1,
+          userId: 'user-uuid-1',
           categoryId: 1,
           categoryName: 'Ăn uống',
           amount: 2000000,
@@ -58,7 +58,7 @@ void main() {
         ),
         BudgetModel(
           id: 2,
-          userId: 1,
+          userId: 'user-uuid-1',
           categoryId: 2,
           categoryName: 'Mua sắm',
           amount: 1000000,
@@ -68,7 +68,7 @@ void main() {
         ),
         BudgetModel(
           id: 3,
-          userId: 1,
+          userId: 'user-uuid-1',
           categoryId: 3,
           categoryName: 'Di chuyển',
           amount: 1000000,

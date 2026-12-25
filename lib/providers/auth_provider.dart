@@ -1,6 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import '../core/constants/app_constants.dart';
 import '../models/user_model.dart';
 import '../repositories/user_repository.dart';
 
@@ -19,28 +17,23 @@ class AuthProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
-  int? get currentUserId => _currentUser?.id;
+  String? get currentUserId => _currentUser?.id;
 
-  /// Kiểm tra phiên đăng nhập đã lưu trong SharedPreferences
+  /// Kiểm tra phiên đăng nhập hiện tại từ Supabase Auth
   Future<bool> checkSession() async {
     _isLoading = true;
     notifyListeners();
 
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final savedUserId = prefs.getInt(AppConstants.prefUserId);
-
-      if (savedUserId != null) {
-        final user = await _userRepo.getUserById(savedUserId);
-        if (user != null) {
-          _currentUser = user;
-          _isLoading = false;
-          notifyListeners();
-          return true;
-        }
+      final user = await _userRepo.getCurrentUser();
+      if (user != null) {
+        _currentUser = user;
+        _isLoading = false;
+        notifyListeners();
+        return true;
       }
     } catch (_) {
-      // Bỏ qua lỗi session
+      // Bỏ qua lỗi session nếu chưa khởi tạo hoặc mất mạng
     }
 
     _currentUser = null;
@@ -49,7 +42,7 @@ class AuthProvider extends ChangeNotifier {
     return false;
   }
 
-  /// Đăng nhập tài khoản
+  /// Đăng nhập tài khoản qua Supabase Auth
   Future<bool> login(String email, String password) async {
     _isLoading = true;
     _errorMessage = null;
@@ -57,16 +50,10 @@ class AuthProvider extends ChangeNotifier {
 
     try {
       final user = await _userRepo.login(email: email, password: password);
-      if (user != null) {
-        _currentUser = user;
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setInt(AppConstants.prefUserId, user.id!);
-
-        _isLoading = false;
-        notifyListeners();
-        return true;
-      }
-      _errorMessage = 'Tài khoản hoặc mật khẩu không chính xác.';
+      _currentUser = user;
+      _isLoading = false;
+      notifyListeners();
+      return true;
     } catch (e) {
       _errorMessage = e.toString().replaceAll('Exception: ', '');
     }
@@ -76,7 +63,7 @@ class AuthProvider extends ChangeNotifier {
     return false;
   }
 
-  /// Đăng ký tài khoản mới
+  /// Đăng ký tài khoản mới qua Supabase Auth
   Future<bool> register(String fullName, String email, String password) async {
     _isLoading = true;
     _errorMessage = null;
@@ -90,9 +77,6 @@ class AuthProvider extends ChangeNotifier {
       );
 
       _currentUser = newUser;
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setInt(AppConstants.prefUserId, newUser.id!);
-
       _isLoading = false;
       notifyListeners();
       return true;
@@ -114,7 +98,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      await _userRepo.updateProfile(userId: _currentUser!.id!, fullName: fullName);
+      await _userRepo.updateProfile(userId: _currentUser!.id, fullName: fullName);
       _currentUser = _currentUser!.copyWith(fullName: fullName.trim());
       _isLoading = false;
       notifyListeners();
@@ -127,7 +111,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// Đổi mật khẩu
+  /// Đổi mật khẩu qua Supabase Auth
   Future<bool> changePassword(String oldPassword, String newPassword) async {
     if (_currentUser == null) return false;
 
@@ -137,7 +121,7 @@ class AuthProvider extends ChangeNotifier {
 
     try {
       await _userRepo.changePassword(
-        userId: _currentUser!.id!,
+        email: _currentUser!.email,
         oldPassword: oldPassword,
         newPassword: newPassword,
       );
@@ -154,9 +138,10 @@ class AuthProvider extends ChangeNotifier {
 
   /// Đăng xuất tài khoản
   Future<void> logout() async {
+    try {
+      await _userRepo.logout();
+    } catch (_) {}
     _currentUser = null;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(AppConstants.prefUserId);
     notifyListeners();
   }
 
@@ -165,4 +150,3 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 }
-

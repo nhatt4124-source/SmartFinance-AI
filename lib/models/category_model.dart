@@ -3,7 +3,7 @@ import '../core/constants/default_categories.dart';
 
 class CategoryModel {
   final int? id;
-  final int? userId; // null đối với danh mục hệ thống mặc định
+  final String? userId; // null đối với danh mục hệ thống mặc định
   final String name;
   final String type; // 'income' | 'expense'
   final String icon;
@@ -39,8 +39,8 @@ class CategoryModel {
 
   factory CategoryModel.fromMap(Map<String, dynamic> map) {
     return CategoryModel(
-      id: map['id'] as int?,
-      userId: map['user_id'] as int?,
+      id: (map['id'] as num?)?.toInt(),
+      userId: map['user_id']?.toString(),
       name: map['name'] as String? ?? '',
       type: map['type'] as String? ?? 'expense',
       icon: map['icon'] as String? ?? 'category',
@@ -50,7 +50,7 @@ class CategoryModel {
 
   CategoryModel copyWith({
     int? id,
-    int? userId,
+    String? userId,
     String? name,
     String? type,
     String? icon,
@@ -66,4 +66,3 @@ class CategoryModel {
     );
   }
 }
-

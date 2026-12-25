@@ -1,16 +1,11 @@
-import '../core/database/database_helper.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/utils/date_formatters.dart';
-import '../core/utils/password_hasher.dart';
 import '../models/user_model.dart';
 
 class UserRepository {
-  final DatabaseHelper _dbHelper;
+  SupabaseClient get _client => Supabase.instance.client;
 
-  UserRepository({DatabaseHelper? dbHelper})
-      : _dbHelper = dbHelper ?? DatabaseHelper.instance;
-
-  /// Đăng ký tài khoản mới
-  /// Ném ngoại lệ có thông báo tiếng Việt nếu email đã tồn tại hoặc dữ liệu không hợp lệ
+  /// Đăng ký tài khoản mới qua Supabase Auth + bảng profiles
   Future<UserModel> register({
     required String fullName,
     required String email,
@@ -29,39 +24,46 @@ class UserRepository {
       throw Exception('Mật khẩu phải có ít nhất 6 ký tự.');
     }
 
-    final db = await _dbHelper.database;
+    try {
+      final response = await _client.auth.signUp(
+        email: cleanEmail,
+        password: password,
+        data: {'full_name': cleanFullName},
+      );
 
-    // Kiểm tra trùng email
-    final existing = await db.query(
-      'users',
-      where: 'LOWER(email) = ?',
-      whereArgs: [cleanEmail],
-      limit: 1,
-    );
+      final authUser = response.user;
+      if (authUser == null) {
+        throw Exception('Không thể tạo tài khoản. Vui lòng thử lại.');
+      }
 
-    if (existing.isNotEmpty) {
-      throw Exception('Email này đã được đăng ký tài khoản. Vui lòng đăng nhập.');
+      if (response.session == null) {
+        throw Exception(
+          'Tài khoản đã được tạo nhưng cần xác thực email. '
+          'Vui lòng kiểm tra hộp thư hoặc tắt "Confirm email" trên Supabase Dashboard.',
+        );
+      }
+
+      // Đảm bảo bản ghi profile tồn tại
+      final nowIso = DateFormatters.toIsoString(DateTime.now());
+      await _client.from('profiles').upsert({
+        'id': authUser.id,
+        'full_name': cleanFullName,
+        'email': cleanEmail,
+      });
+
+      return UserModel(
+        id: authUser.id,
+        fullName: cleanFullName,
+        email: cleanEmail,
+        createdAt: authUser.createdAt.isNotEmpty ? authUser.createdAt : nowIso,
+      );
+    } on AuthException catch (e) {
+      throw Exception(_mapAuthError(e.message));
     }
-
-    // Băm mật khẩu có Salt
-    final salt = PasswordHasher.generateSalt();
-    final passwordHash = PasswordHasher.hashPassword(password, salt);
-    final nowIso = DateFormatters.toIsoString(DateTime.now());
-
-    final user = UserModel(
-      fullName: cleanFullName,
-      email: cleanEmail,
-      passwordHash: passwordHash,
-      salt: salt,
-      createdAt: nowIso,
-    );
-
-    final id = await db.insert('users', user.toMap());
-    return user.copyWith(id: id);
   }
 
-  /// Đăng nhập bằng Email và Mật khẩu
-  Future<UserModel?> login({
+  /// Đăng nhập bằng Email và Mật khẩu qua Supabase Auth
+  Future<UserModel> login({
     required String email,
     required String password,
   }) async {
@@ -70,60 +72,95 @@ class UserRepository {
       throw Exception('Vui lòng nhập đầy đủ Email và Mật khẩu.');
     }
 
-    final db = await _dbHelper.database;
-    final results = await db.query(
-      'users',
-      where: 'LOWER(email) = ?',
-      whereArgs: [cleanEmail],
-      limit: 1,
-    );
+    try {
+      final response = await _client.auth.signInWithPassword(
+        email: cleanEmail,
+        password: password,
+      );
 
-    if (results.isEmpty) {
-      throw Exception('Email hoặc mật khẩu không chính xác.');
+      final authUser = response.user;
+      if (authUser == null) {
+        throw Exception('Email hoặc mật khẩu không chính xác.');
+      }
+
+      final profile = await getUserById(authUser.id);
+      if (profile != null) {
+        return profile;
+      }
+
+      final fallbackName =
+          (authUser.userMetadata?['full_name'] as String?) ??
+          cleanEmail.split('@').first;
+      await _client.from('profiles').upsert({
+        'id': authUser.id,
+        'full_name': fallbackName,
+        'email': cleanEmail,
+      });
+
+      return UserModel(
+        id: authUser.id,
+        fullName: fallbackName,
+        email: cleanEmail,
+        createdAt: authUser.createdAt,
+      );
+    } on AuthException catch (e) {
+      throw Exception(_mapAuthError(e.message));
     }
-
-    final user = UserModel.fromMap(results.first);
-    final isValid = PasswordHasher.verifyPassword(password, user.salt, user.passwordHash);
-
-    if (!isValid) {
-      throw Exception('Email hoặc mật khẩu không chính xác.');
-    }
-
-    return user;
   }
 
-  /// Lấy thông tin người dùng theo ID
-  Future<UserModel?> getUserById(int id) async {
-    final db = await _dbHelper.database;
-    final results = await db.query(
-      'users',
-      where: 'id = ?',
-      whereArgs: [id],
-      limit: 1,
+  /// Lấy thông tin phiên đăng nhập hiện tại
+  Future<UserModel?> getCurrentUser() async {
+    final authUser = _client.auth.currentUser;
+    if (authUser == null) return null;
+
+    final profile = await getUserById(authUser.id);
+    if (profile != null) return profile;
+
+    return UserModel(
+      id: authUser.id,
+      fullName:
+          (authUser.userMetadata?['full_name'] as String?) ??
+          (authUser.email?.split('@').first ?? 'Người dùng'),
+      email: authUser.email ?? '',
+      createdAt: authUser.createdAt,
     );
-    if (results.isEmpty) return null;
-    return UserModel.fromMap(results.first);
+  }
+
+  /// Lấy thông tin người dùng theo UUID từ bảng profiles
+  Future<UserModel?> getUserById(String id) async {
+    final data = await _client
+        .from('profiles')
+        .select()
+        .eq('id', id)
+        .maybeSingle();
+
+    if (data == null) return null;
+    return UserModel.fromMap(data);
   }
 
   /// Cập nhật họ tên người dùng
-  Future<void> updateProfile({required int userId, required String fullName}) async {
+  Future<void> updateProfile({
+    required String userId,
+    required String fullName,
+  }) async {
     final cleanFullName = fullName.trim();
     if (cleanFullName.isEmpty) {
       throw Exception('Họ tên không được để trống.');
     }
 
-    final db = await _dbHelper.database;
-    await db.update(
-      'users',
-      {'full_name': cleanFullName},
-      where: 'id = ?',
-      whereArgs: [userId],
+    await _client
+        .from('profiles')
+        .update({'full_name': cleanFullName})
+        .eq('id', userId);
+
+    await _client.auth.updateUser(
+      UserAttributes(data: {'full_name': cleanFullName}),
     );
   }
 
-  /// Đổi mật khẩu có xác thực mật khẩu cũ
+  /// Đổi mật khẩu (xác thực mật khẩu cũ trước khi cập nhật)
   Future<void> changePassword({
-    required int userId,
+    required String email,
     required String oldPassword,
     required String newPassword,
   }) async {
@@ -131,29 +168,44 @@ class UserRepository {
       throw Exception('Mật khẩu mới phải có ít nhất 6 ký tự.');
     }
 
-    final user = await getUserById(userId);
-    if (user == null) {
-      throw Exception('Không tìm thấy thông tin người dùng.');
+    try {
+      // Xác thực mật khẩu hiện tại
+      await _client.auth.signInWithPassword(
+        email: email.trim().toLowerCase(),
+        password: oldPassword,
+      );
+
+      // Cập nhật mật khẩu mới
+      await _client.auth.updateUser(
+        UserAttributes(password: newPassword),
+      );
+    } on AuthException catch (e) {
+      throw Exception(_mapAuthError(e.message));
     }
+  }
 
-    final isOldValid = PasswordHasher.verifyPassword(oldPassword, user.salt, user.passwordHash);
-    if (!isOldValid) {
-      throw Exception('Mật khẩu hiện tại không chính xác.');
+  /// Đăng xuất khỏi Supabase Auth
+  Future<void> logout() async {
+    await _client.auth.signOut();
+  }
+
+  String _mapAuthError(String message) {
+    final lower = message.toLowerCase();
+    if (lower.contains('invalid login credentials')) {
+      return 'Email hoặc mật khẩu không chính xác.';
     }
-
-    final newSalt = PasswordHasher.generateSalt();
-    final newHash = PasswordHasher.hashPassword(newPassword, newSalt);
-
-    final db = await _dbHelper.database;
-    await db.update(
-      'users',
-      {
-        'password_hash': newHash,
-        'salt': newSalt,
-      },
-      where: 'id = ?',
-      whereArgs: [userId],
-    );
+    if (lower.contains('user already registered') || lower.contains('already exists')) {
+      return 'Email này đã được đăng ký tài khoản. Vui lòng đăng nhập.';
+    }
+    if (lower.contains('email not confirmed')) {
+      return 'Email chưa được xác thực. Vui lòng kiểm tra hộp thư hoặc tắt Confirm email trên Supabase.';
+    }
+    if (lower.contains('password should be at least')) {
+      return 'Mật khẩu phải có ít nhất 6 ký tự.';
+    }
+    if (lower.contains('rate limit')) {
+      return 'Thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.';
+    }
+    return message;
   }
 }
-

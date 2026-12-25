@@ -45,7 +45,7 @@ class TransactionProvider extends ChangeNotifier {
   String get orderBy => _orderBy;
 
   /// Tải dữ liệu toàn diện (giao dịch, số dư, tóm tắt tháng)
-  Future<void> loadDashboardData(int userId) async {
+  Future<void> loadDashboardData(String userId) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -53,19 +53,14 @@ class TransactionProvider extends ChangeNotifier {
     try {
       final now = DateTime.now();
 
-      // 1. Lấy 5 giao dịch mới nhất
       _recentTransactions = await _txRepo.getRecentTransactions(userId, limit: 5);
-
-      // 2. Tính tổng số dư thực tế
       _totalBalance = await _txRepo.getTotalBalance(userId);
 
-      // 3. Tính tóm tắt thu chi tháng hiện tại
       final summary = await _txRepo.getMonthlySummary(userId, now.month, now.year);
       _monthlyIncome = summary['income'] ?? 0;
       _monthlyExpense = summary['expense'] ?? 0;
       _monthlyRemaining = summary['remaining'] ?? 0;
 
-      // 4. Tải danh sách giao dịch theo bộ lọc
       await _loadFilteredTransactions(userId);
     } catch (e) {
       _errorMessage = e.toString().replaceAll('Exception: ', '');
@@ -76,7 +71,7 @@ class TransactionProvider extends ChangeNotifier {
   }
 
   /// Tải danh sách giao dịch theo các tiêu chí lọc
-  Future<void> _loadFilteredTransactions(int userId) async {
+  Future<void> _loadFilteredTransactions(String userId) async {
     _transactions = await _txRepo.getTransactions(
       userId,
       type: _filterType,
@@ -90,7 +85,7 @@ class TransactionProvider extends ChangeNotifier {
 
   /// Áp dụng bộ lọc
   Future<void> setFilter({
-    required int userId,
+    required String userId,
     String? type,
     int? categoryId,
     DateTime? startDate,
@@ -119,7 +114,7 @@ class TransactionProvider extends ChangeNotifier {
   }
 
   /// Đặt lại bộ lọc về mặc định
-  Future<void> resetFilter(int userId) async {
+  Future<void> resetFilter(String userId) async {
     _filterType = 'all';
     _filterCategoryId = null;
     _filterStartDate = null;
@@ -166,7 +161,7 @@ class TransactionProvider extends ChangeNotifier {
   }
 
   /// Xóa giao dịch
-  Future<bool> deleteTransaction(int id, int userId) async {
+  Future<bool> deleteTransaction(int id, String userId) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -183,4 +178,3 @@ class TransactionProvider extends ChangeNotifier {
     }
   }
 }
-

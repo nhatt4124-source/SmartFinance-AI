@@ -21,7 +21,7 @@ class CategoryProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
-  Future<void> loadCategories(int userId) async {
+  Future<void> loadCategories(String userId) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -65,7 +65,7 @@ class CategoryProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> deleteCategory(int categoryId, int userId) async {
+  Future<bool> deleteCategory(int categoryId, String userId) async {
     try {
       await _categoryRepo.deleteCategory(categoryId, userId);
       _categories.removeWhere((c) => c.id == categoryId);
@@ -78,4 +78,3 @@ class CategoryProvider extends ChangeNotifier {
     }
   }
 }
-

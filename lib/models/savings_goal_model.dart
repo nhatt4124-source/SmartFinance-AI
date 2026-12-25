@@ -2,10 +2,10 @@ import '../core/constants/app_constants.dart';
 
 class SavingsGoalModel {
   final int? id;
-  final int userId;
+  final String userId;
   final String name;
-  final int targetAmount; // INTEGER VNĐ
-  final int savedAmount; // INTEGER VNĐ (cập nhật từ contributions)
+  final int targetAmount; // VNĐ
+  final int savedAmount; // VNĐ (tự động đồng bộ qua trigger PostgreSQL)
   final String startDate; // yyyy-MM-dd
   final String deadline; // yyyy-MM-dd
   final String status; // 'in_progress' | 'completed'
@@ -55,20 +55,20 @@ class SavingsGoalModel {
 
   factory SavingsGoalModel.fromMap(Map<String, dynamic> map) {
     return SavingsGoalModel(
-      id: map['id'] as int?,
-      userId: map['user_id'] as int,
+      id: (map['id'] as num?)?.toInt(),
+      userId: map['user_id']?.toString() ?? '',
       name: map['name'] as String? ?? '',
-      targetAmount: map['target_amount'] as int? ?? 0,
-      savedAmount: map['saved_amount'] as int? ?? 0,
-      startDate: map['start_date'] as String? ?? '',
-      deadline: map['deadline'] as String? ?? '',
+      targetAmount: (map['target_amount'] as num?)?.toInt() ?? 0,
+      savedAmount: (map['saved_amount'] as num?)?.toInt() ?? 0,
+      startDate: map['start_date']?.toString() ?? '',
+      deadline: map['deadline']?.toString() ?? '',
       status: map['status'] as String? ?? AppConstants.goalInProgress,
     );
   }
 
   SavingsGoalModel copyWith({
     int? id,
-    int? userId,
+    String? userId,
     String? name,
     int? targetAmount,
     int? savedAmount,
@@ -88,4 +88,3 @@ class SavingsGoalModel {
     );
   }
 }
-

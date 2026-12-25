@@ -31,7 +31,7 @@ class BudgetProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
-  Future<void> loadBudgets(int userId, {int? month, int? year}) async {
+  Future<void> loadBudgets(String userId, {int? month, int? year}) async {
     if (month != null) _selectedMonth = month;
     if (year != null) _selectedYear = year;
 
@@ -76,7 +76,7 @@ class BudgetProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> deleteBudget(int id, int userId) async {
+  Future<bool> deleteBudget(int id, String userId) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -93,10 +93,9 @@ class BudgetProvider extends ChangeNotifier {
     }
   }
 
-  void changeMonth(int userId, int month, int year) {
+  void changeMonth(String userId, int month, int year) {
     _selectedMonth = month;
     _selectedYear = year;
     loadBudgets(userId, month: month, year: year);
   }
 }
-
