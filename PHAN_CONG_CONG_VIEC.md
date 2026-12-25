@@ -49,6 +49,8 @@
 
 ### Thành viên 3 — Lê Huy Bảo (`2380600139`)
 **Nhánh Git:** `feat/budget-savings`
+**Link git** 
+Trạng thái: Đang thực hiện
 
 **Công việc đã hoàn thành:**
 - [x] Xây dựng Model, Repository và Provider cho Ngân sách (`lib/models/budget_model.dart`, `lib/repositories/budget_repository.dart`, `lib/providers/budget_provider.dart`), tự động tính số tiền đã sử dụng thực tế từ bảng `transactions`.
@@ -75,18 +77,6 @@
 
 ---
 
-## 3. Hướng dẫn cho 3 thành viên cập nhật đóng góp lên GitHub
-
-Mỗi thành viên chỉ cần thực hiện 4 bước sau để ghi nhận tên và đóng góp trên GitHub:
-1. Clone repo và chuyển sang nhánh phần việc của mình:
-   ```bash
-   git clone https://github.com/nhatt4124-source/SmartFinance-AI.git
-   cd SmartFinance-AI
-   git checkout feat/<ten-nhanh-cua-ban>
-   ```
-2. Điền **Họ tên & MSSV** của mình vào file `PHAN_CONG_CONG_VIEC.md` và `README.md` (hoặc bổ sung ghi chú/test cho module phụ trách).
-3. Commit và push lên nhánh của mình:
-   ```bash
    git add .
    git commit -m "docs: cap nhat thong tin thanh vien va xac nhan hoan thanh module"
    git push origin feat/<ten-nhanh-cua-ban>
